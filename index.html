@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060a07">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Grow Log FX Lab</title>
+<style>
+:root{
+  --bg:#060a07; --ink:#eef2ea; --dim:#a3b3a6; --faint:#6f8073;
+  --serif:Didot,"Bodoni 72","Bodoni MT","Playfair Display","Noto Serif Display","Iowan Old Style","Palatino Linotype",Palatino,ui-serif,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,"Cascadia Code",Menlo,Consolas,"Roboto Mono","DejaVu Sans Mono",monospace;
+  --ac:#c4f02e; --acrgb:196,240,46; --on:#0b1204;
+  --line:rgba(255,255,255,.14); --glass:rgba(255,255,255,.065);
+  --notch:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px));
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.3 -.15'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+[data-stage=germination]{--ac:#bff5dc;--acrgb:191,245,220;--on:#06140e}
+[data-stage=seedling]{--ac:#9be564;--acrgb:155,229,100;--on:#0a1604}
+[data-stage=veg]{--ac:#c4f02e;--acrgb:196,240,46;--on:#0b1204}
+[data-stage=flower]{--ac:#a77bff;--acrgb:167,123,255;--on:#0d0620}
+[data-stage=harvest]{--ac:#ffb23e;--acrgb:255,178,62;--on:#1b0f00}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:16px/1.4 var(--sans);min-height:100dvh;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:radial-gradient(120% 55% at 0% 0%,rgba(112,66,176,.42),transparent 62%),radial-gradient(90% 50% at 100% 10%,rgba(196,240,46,.14),transparent 64%),linear-gradient(180deg,#08110b,#050806 65%)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:var(--grain);opacity:.07}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appearance:none;background:none;border:0;padding:0}
+h1,h2,h3,p{margin:0}
+a{color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+main{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(60px + env(safe-area-inset-bottom))}
+.eyebrow{font:700 12px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ac)}
+h1{font:800 clamp(38px,12vw,56px)/.95 var(--serif);letter-spacing:-.02em;margin:8px 0 10px}
+.lead{color:var(--dim);font-size:15px}
+.rm{display:none;margin-top:10px;font:12px var(--mono);color:#ffb23e;border:1px dashed #ffb23e88;padding:6px 10px;border-radius:8px}
+.rm.on{display:block}
+nav.idx{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+nav.idx a{font:700 13px var(--mono);text-decoration:none;color:var(--ink);border:1px solid var(--line);background:var(--glass);border-radius:99px;padding:7px 12px}
+nav.idx a b{color:var(--ac)}
+.legend{margin-top:12px;font:12px/1.5 var(--mono);color:var(--faint)}
+.fx{position:relative;margin:26px 0 0;padding:18px 16px 16px;background:linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.03));border:1px solid var(--line);clip-path:var(--notch);scroll-margin-top:12px}
+.fx::before{content:"";position:absolute;left:0;top:0;width:100%;height:3px;background:linear-gradient(90deg,var(--ac),transparent 70%)}
+.num{font:800 13px var(--mono);letter-spacing:.12em;color:var(--on);background:var(--ac);display:inline-block;padding:3px 9px;border-radius:99px;transition:background .4s}
+.fx h2{font:800 clamp(30px,9.4vw,40px)/.98 var(--serif);letter-spacing:-.015em;margin:10px 0 4px;text-transform:uppercase}
+.sub{color:var(--dim);font-size:14px;margin-bottom:12px}
+.demo{position:relative;border-radius:18px;background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.08);overflow:hidden;user-select:none;-webkit-user-select:none}
+.hint{font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);text-align:center;margin:8px 0 0}
+.meta{margin-top:12px;display:grid;gap:6px;font-size:12.5px;color:var(--dim)}
+.meta .row{display:flex;gap:8px;align-items:baseline}
+.meta .k{flex:none;width:66px;font:700 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.perf{font:800 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:99px;border:1px solid}
+.perf.l{color:#9be564}.perf.m{color:#ffd23e}.perf.h{color:#ff8a5c}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:10px 8px}
+.chip{font:700 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);border-radius:99px;padding:6px 10px;color:var(--dim);background:var(--glass)}
+.chip[aria-pressed=true]{background:var(--c,var(--ac));color:#07100a;border-color:transparent}
+.goo{filter:url(#goo)}
+footer{margin-top:34px;font:12px/1.6 var(--mono);color:var(--faint)}
+footer table{border-collapse:collapse;width:100%;margin-top:8px}
+footer td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top}
+
+/* 1 goo track */
+#gt{position:relative;height:150px;touch-action:pan-y;cursor:grab}
+#gt .goo{position:absolute;inset:0}
+#gt .rail{position:absolute;left:5%;right:5%;top:50px;height:12px;border-radius:9px;background:#223226}
+#gt .fillw{position:absolute;left:5%;top:50px;height:12px;overflow:hidden;width:0}
+#gt .fillin{position:absolute;left:0;top:0;height:12px;background:linear-gradient(90deg,#bff5dc,#9be564 25%,#c4f02e 50%,#a77bff 75%,#ffb23e)}
+#gt .dot{position:absolute;top:44px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#223226;transition:background .3s}
+#gt .dot.on{background:var(--c)}
+#gt .head{position:absolute;left:0;top:34px;width:44px;height:44px;border-radius:50%;background:var(--ac);will-change:transform;transition:background .35s}
+#gt .tail{position:absolute;left:0;top:43px;width:26px;height:26px;border-radius:50%;background:var(--ac);will-change:transform;transition:background .35s}
+#gt .lbl{position:absolute;top:92px;transform:translateX(-50%);font:700 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--faint);padding:8px 4px;transition:color .3s}
+#gt .lbl.on{color:var(--ac)}
+#gtOut{text-align:center;padding:0 12px 14px;font:700 13px var(--mono);letter-spacing:.06em;color:var(--ac);text-transform:uppercase}
+#gtOut small{display:block;color:var(--dim);font-weight:400;letter-spacing:0;text-transform:none;font-size:12px;margin-top:2px}
+
+/* 2 melt card */
+#mcWrap{padding:18px}
+.mcard{position:relative;height:200px;clip-path:var(--notch);background:#1a2a1f;cursor:pointer;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.mcard .base{position:absolute;inset:0}
+.mcard svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+.mcard .in{position:relative;display:flex;gap:14px;align-items:center;padding:20px 18px;height:100%;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.55)}
+.mcard .pic{flex:none;width:92px;height:92px;border-radius:58% 42% 55% 45%/48% 58% 42% 52%;background:radial-gradient(circle at 35% 30%,#d9ff88,#2d6b20 70%);display:grid;place-items:center;box-shadow:0 0 0 3px rgba(255,255,255,.18);animation:blobby 7s ease-in-out infinite}
+@keyframes blobby{50%{border-radius:44% 56% 42% 58%/58% 42% 56% 44%}}
+.mcard h3{font:800 26px/1 var(--serif);letter-spacing:-.01em}
+.mcard .st{font:700 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;margin-top:6px}
+.mcard .tags{display:flex;gap:6px;margin-top:10px}
+.mcard .tags span{font:11px var(--mono);background:rgba(0,0,0,.35);padding:3px 8px;border-radius:99px}
+
+/* 3 liquid button */
+#lbDemo{padding:20px 12px 8px;display:grid;justify-items:center;gap:6px}
+.lb{position:relative;width:240px;height:150px}
+.lb .goo{position:absolute;inset:0}
+.lb .pill{position:absolute;left:10px;top:43px;width:220px;height:64px;border-radius:32px;background:var(--ac);animation:breathe 3.4s ease-in-out infinite;transition:transform .18s cubic-bezier(.3,1.6,.5,1),background .4s}
+@keyframes breathe{50%{border-radius:30px 34px 32px 34px/34px 30px 34px 30px;transform:scale(1.015,.985)}}
+.lb.down .pill{transform:scale(1.05,.84);animation:none}
+.lb .sat{position:absolute;left:112px;top:67px;width:16px;height:16px;border-radius:50%;background:var(--ac);opacity:0;transition:background .4s}
+.lb .btn{position:absolute;left:10px;top:43px;width:220px;height:64px;border-radius:32px;overflow:hidden;font:800 17px var(--sans);letter-spacing:.02em;color:var(--on);display:flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation}
+.rip{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.8),rgba(255,255,255,0) 65%);transform:translate(-50%,-50%) scale(0);animation:rip .7s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+.fab{position:relative;width:300px;height:216px;margin-top:6px}
+.fab .goo{position:absolute;inset:0}
+.fab i{position:absolute;left:118px;top:138px;width:64px;height:64px;border-radius:50%;background:var(--ac);transition:transform .5s cubic-bezier(.34,1.7,.5,1),background .4s}
+.fab .c1.o{transform:translate(-92px,-62px) scale(.86)}
+.fab .c2.o{transform:translate(0,-96px) scale(.86);transition-delay:.05s}
+.fab .c3.o{transform:translate(92px,-62px) scale(.86);transition-delay:.1s}
+.fab .ic{position:absolute;left:118px;top:138px;width:64px;height:64px;display:grid;place-items:center;color:var(--on);pointer-events:none;transition:transform .5s cubic-bezier(.34,1.7,.5,1),opacity .2s}
+.fab .ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.fab .ic.i1.o{transform:translate(-92px,-62px)}.fab .ic.i2.o{transform:translate(0,-96px);transition-delay:.05s}.fab .ic.i3.o{transform:translate(92px,-62px);transition-delay:.1s}
+.fab .ic.i1,.fab .ic.i2,.fab .ic.i3{opacity:0}.fab .ic.o{opacity:1}
+.fab .ic.main svg{transition:transform .5s cubic-bezier(.34,1.7,.5,1)}.fab .ic.main.o svg{transform:rotate(135deg)}
+.fab .hit{position:absolute;left:118px;top:138px;width:64px;height:64px;border-radius:50%;touch-action:manipulation}
+.fab .tip{position:absolute;font:700 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);opacity:0;transition:opacity .3s .25s;text-align:center;width:70px}
+.fab .tip.o{opacity:1}
+
+/* 4 drip header */
+#dh{position:relative;height:230px;cursor:pointer}
+#dh svg{position:absolute;inset:0;width:100%;height:100%}
+#dhG{fill:var(--ac);stroke:var(--ac);transition:fill .5s,stroke .5s}#dhG rect{stroke:none}#dhG circle{stroke:none}
+#dh .t{position:absolute;left:0;right:0;top:0;height:78px;display:flex;flex-direction:column;justify-content:center;padding:0 18px;color:var(--on);pointer-events:none}
+#dh .t b{font:800 28px/1 var(--serif);letter-spacing:-.01em;text-transform:uppercase}
+#dh .t span{font:700 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;opacity:.75;margin-top:4px}
+
+/* 5 lava */
+#lava{position:relative;height:380px;touch-action:none;cursor:pointer}
+#lava canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#lava .cap{position:absolute;left:0;right:0;bottom:14px;text-align:center;font:700 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.75);pointer-events:none}
+
+/* 6 wave */
+#wv{position:relative;display:grid;justify-items:center;padding:16px 0 4px;touch-action:none}
+#wv svg{width:min(76vw,300px);height:auto;display:block;cursor:ns-resize}
+#wvTxt{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.55);margin-top:-6px}
+#wvTxt b{display:block;font:800 clamp(44px,14vw,60px)/1 var(--serif)}
+#wvTxt span{font:700 11px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.wvrow{display:flex;gap:8px;justify-content:center;padding:6px 8px 12px;flex-wrap:wrap}
+
+/* 7 fluid */
+#fl{position:relative;height:440px;background:#060a07}
+#fl canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#fl .nogl{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:var(--dim);font-size:14px}
+
+/* 8 shapes */
+#sh{display:grid;justify-items:center;padding:14px 0 0}
+#sh svg{width:min(62vw,250px);height:auto;display:block;overflow:visible}
+#sh path.main{fill:var(--ac);transition:fill .5s;filter:drop-shadow(0 0 14px rgba(var(--acrgb),.45))}
+#sh .name{font:800 clamp(30px,9vw,38px)/1 var(--serif);text-transform:uppercase;margin:4px 0 0;color:var(--ac);transition:color .5s}
+
+@media (prefers-reduced-motion:reduce){
+  .lb .pill,.mcard .pic{animation:none!important}
+  .fab i,.fab .ic,.fab .ic svg{transition-duration:.01s!important}
+}
+.rmflag .lb .pill,.rmflag .mcard .pic{animation:none!important}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="goo" x="-20%" y="-30%" width="140%" height="160%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="b"/>
+      <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"/>
+    </filter>
+  </defs>
+</svg>
+
+<main>
+  <div class="eyebrow">Grow Log · FX lab</div>
+  <h1>Liquid, sticky &amp; melty</h1>
+  <p class="lead">Eight live samples for the diary. Play with each one on your phone, then tell me the numbers you want in the app. Nothing here is in the app yet.</p>
+  <div class="rm" id="rmNote">Reduced motion is on: looping animations are paused; things still move when you touch them.</div>
+  <nav class="idx" aria-label="Samples">
+    <a href="#s1"><b>1</b> Goo Track</a><a href="#s2"><b>2</b> Melt Card</a><a href="#s3"><b>3</b> Liquid Button</a><a href="#s4"><b>4</b> Drip Header</a>
+    <a href="#s5"><b>5</b> Lava Lamp</a><a href="#s6"><b>6</b> Wave Fill</a><a href="#s7"><b>7</b> Touch Fluid</a><a href="#s8"><b>8</b> Shape-Shifter</a>
+  </nav>
+  <p class="legend">Perf: LIGHT = fine on any phone · MEDIUM = fine on recent phones · HEAVY = uses the GPU, best used on one screen only.</p>
+
+  <!-- 1 -->
+  <section class="fx" id="s1" data-stage="veg">
+    <span class="num">#1</span>
+    <h2>Goo Track</h2>
+    <p class="sub">A stage tracker where a blob of liquid stretches, snaps and merges between the five stages.</p>
+    <div class="demo">
+      <div id="gt">
+        <div class="goo">
+          <div class="rail"></div>
+          <div class="fillw"><div class="fillin"></div></div>
+          <i class="dot" style="left:10%;--c:#bff5dc"></i><i class="dot" style="left:30%;--c:#9be564"></i><i class="dot" style="left:50%;--c:#c4f02e"></i><i class="dot" style="left:70%;--c:#a77bff"></i><i class="dot" style="left:90%;--c:#ffb23e"></i>
+          <i class="tail"></i><i class="head"></i>
+        </div>
+        <button class="lbl" style="left:10%">Germ</button><button class="lbl" style="left:30%">Seedling</button><button class="lbl" style="left:50%">Veg</button><button class="lbl" style="left:70%">Flower</button><button class="lbl" style="left:90%">Harvest</button>
+      </div>
+      <div id="gtOut"></div>
+    </div>
+    <p class="hint">Drag the blob or tap a stage</p>
+    <div class="meta">
+      <div class="row"><span class="k">Technique</span><span>SVG “gooey” filter (feGaussianBlur + feColorMatrix alpha threshold) with a spring-physics follower blob. Original code; the technique is from <a href="https://css-tricks.com/gooey-effect/">Lucas Bebber’s CSS-Tricks article</a>.</span></div>
+      <div class="row"><span class="k">License</span><span>No third-party code in this demo (own code, free to port).</span></div>
+      <div class="row"><span class="k">Perf</span><span class="perf l">Light</span></div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="fx" id="s2" data-stage="seedling">
+    <span class="num">#2</span>
+    <h2>Melt Card</h2>
+    <p class="sub">A plant card that drips and melts into the next stage color.</p>
+    <div class="demo" id="mcWrap">
+      <div class="mcard" id="mc">
+        <div class="base"></div>
+        <svg id="mcSvg" aria-hidden="true"><g class="goo"><rect id="mcR" x="-20" y="-40" width="100" height="0"/><g id="mcD"></g></g></svg>
+        <div class="in">
+          <div class="pic"><svg viewBox="0 0 100 100" width="58" height="58" style="position:static;width:58px;height:58px"><path d="M50 88V52M50 52C30 54 14 40 12 18c22-2 36 10 38 34ZM50 52c20 2 36-12 38-34-22-2-36 10-38 34Z" fill="none" stroke="#f3ffd8" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
+          <div><h3>Gelato #41</h3><div class="st" id="mcSt">Day 14 · Seedling</div><div class="tags"><span>24.1° C</span><span>pH 6.2</span></div></div>
+        </div>
+      </div>
+    </div>
+    <p class="hint">Tap the card to melt to the next stage</p>
+    <div class="meta">
+      <div class="row"><span class="k">Technique</span><span>Same gooey SVG filter, driven by JS: a color front slides down while rounded “fingers” stretch below it and merge into drips. Original code.</span></div>
+      <div class="row"><span class="k">License</span><span>No third-party code (own code, free to port).</span></div>
+      <div class="row"><span class="k">Perf</span><span class="perf l">Light</span></div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="fx" id="s3" data-stage="veg">
+    <span class="num">#3</span>
+    <h2>Liquid Button</h2>
+    <p class="sub">“Add entry” that squishes and flings droplets, with a touch ripple, plus a gooey + menu that pours out Photo / Note / Water.</p>
+    <div class="demo" id="lbDemo">
+      <div class="lb" id="lb">
+        <div class="goo" id="lbGoo"><span class="pill"></span><i class="sat"></i><i class="sat"></i><i class="sat"></i><i class="sat"></i><i class="sat"></i><i class="sat"></i><i class="sat"></i><i class="sat"></i></div>
+        <button class="btn" id="lbBtn" aria-label="Add entry"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add entry</button>
+      </div>
+      <div class="fab" id="fab">
+        <div class="goo"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="m"></i></div>
+        <span class="ic i1"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg></span>
+        <span class="ic i2"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5zM8 12h8M8 16h6"/></svg></span>
+        <span class="ic i3"><svg viewBox="0 0 24 24"><path d="M12 3C8 9 6 12 6 15a6 6 0 0 0 12 0c0-3-2-6-6-12z"/></svg></span>
+        <span class="ic main"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-width="2.8"/></svg></span>
+        <button class="hit" id="fabHit" aria-label="Toggle quick add menu" aria-expanded="false"></button>
+        <span class="tip" style="left:6px;top:178px">Photo</span><span class="tip" style="left:115px;top:14px;width:70px">Note</span><span class="tip" style="left:224px;top:178px">Water</span>
+      </div>
+    </div>
+    <p class="hint">Press the button · tap the round +</p>
+    <div class="meta">
+      <div class="row"><span class="k">Technique</span><span>Gooey SVG filter + Web Animations API droplets + CSS touch ripple (radial-gradient). Original code.</span></div>
+      <div class="row"><span class="k">License</span><span>No third-party code (own code, free to port).</span></div>
+      <div class="row"><span class="k">Perf</span><span class="perf l">Light</span></div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="fx" id="s4" data-stage="flower">
+    <span class="num">#4</span>
+    <h2>Drip Header</h2>
+    <p class="sub">A page header that slowly grows drips; they stretch, pinch off and fall.</p>
+    <div class="demo">
+      <div id="dh">
+        <svg id="dhSvg" aria-hidden="true"><g class="goo" id="dhG"><rect id="dhBar" x="-20" y="-30" width="100" height="108"/></g></svg>
+        <div style="position:absolute;left:14px;right:14px;top:96px;display:grid;gap:10px;opacity:.55;pointer-events:none"><div style="height:46px;border-radius:12px;background:rgba(255,255,255,.07)"></div><div style="height:46px;border-radius:12px;background:rgba(255,255,255,.05)"></div></div>
+        <div class="t"><b>Grow Log</b><span id="dhSub">Week 7 · Flower</span></div>
+      </div>
+    </div>
+    <p class="hint">Tap the header to shake loose all the drips + change stage</p>
+    <div class="meta">
+      <div class="row"><span class="k">Technique</span><span>Gooey SVG filter on a bar + animated stroke “necks” and falling droplets (simple gravity). Original code.</span></div>
+      <div class="row"><span class="k">License</span><span>No third-party code (own code, free to port).</span></div>
+      <div class="row"><span class="k">Perf</span><span class="perf l">Light</span></div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="fx" id="s5" data-stage="flower">
+    <span class="num">#5</span>
+    <h2>Lava Lamp</h2>
+    <p class="sub">A slow molten background of merging blobs in your stage colors. Touch it to pull a blob around.</p>
+    <div class="demo">
+      <div id="lava"><canvas></canvas><div class="cap">Touch &amp; drag</div></div>
+      <div class="chips" id="lavaChips"></div>
+    </div>
+    <div class="meta">
+      <div class="row"><span class="k">Technique</span><span>Classic metaball field (sum of r²/d²) rendered on a small canvas and smoothly upscaled. Original code.</span></div>
+      <div class="row"><span class="k">License</span><span>No third-party code (own code, free to port).</span></div>
+      <div class="row"><span class="k">Perf</span><span class="perf m">Medium</span></div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="fx" id="s6" data-stage="veg">
+    <span class="num">#6</span>
+    <h2>Wave Fill</h2>
+    <p class="sub">Grow progress as a sloshing liquid vessel. It changes color as it fills through the stages.</p>
+    <div class="demo">
+      <div id="wv">
+        <svg viewBox="0 0 240 240" id="wvSvg" role="img" aria-label="Grow progress vessel">
+          <defs><clipPath id="wvClip"><circle cx="120" cy="120" r="108"/></clipPath></defs>
+          <circle cx="120" cy="120" r="108" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.22)" stroke-width="3"/>
+          <g clip-path="url(#wvClip)"><path id="wvBack" opacity=".5"/><path id="wvFront"/><g id="wvBub"></g></g>
+          <circle cx="120" cy="120" r="108" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1"/>
+        </svg>
+        <div id="wvTxt"><b id="wvDay">Day 21</b><span id="wvStage">Seedling · from sprout</span></div>
+      </div>
+      <div class="wvrow"><button class="chip" id="wvTilt">Enable tilt</button><button class="chip" id="wvSlosh">Slosh it</button></div>
+    </div>
+    <p class="hint">Drag up/down on the vessel to fill it</p>
+    <div class="meta">
+      <div class="row"><span class="k">Technique</span><span>Two sine-wave SVG paths with decaying slosh energy, clipped to a circle, plus rising bubbles; optional device-tilt. Original code.</span></div>
+      <div class="row"><span class="k">License</span><span>No third-party code (own code, free to port).</span></div>
+      <div class="row"><span class="k">Perf</span><span class="perf l">Light</span></div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="fx" id="s7" data-stage="veg">
+    <span class="num">#7</span>
+    <h2>Touch Fluid</h2>
+    <p class="sub">A real fluid simulation: drag your finger and dye swirls, curls and glows in the stage colors.</p>
+    <div class="demo">
+      <div id="fl"><canvas></canvas><div class="nogl" id="noGL">Your browser doesn’t support the WebGL features this one needs.</div></div>
+      <div class="chips" id="flChips"></div>
+    </div>
+    <div class="meta">
+      <div class="row"><span class="k">Library</span><span><a href="https://github.com/PavelDoGreat/WebGL-Fluid-Simulation">WebGL-Fluid-Simulation</a> by Pavel Dobryakov (vendored and trimmed: no ads/analytics/GUI).</span></div>
+      <div class="row"><span class="k">License</span><span><a href="https://github.com/PavelDoGreat/WebGL-Fluid-Simulation/blob/master/LICENSE">MIT</a></span></div>
+      <div class="row"><span class="k">Perf</span><span class="perf h">Heavy</span> <span>runs only while on screen; use as a single-screen backdrop, not on every page.</span></div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="fx" id="s8" data-stage="germination">
+    <span class="num">#8</span>
+    <h2>Shape-Shifter</h2>
+    <p class="sub">Stage badges that melt from one shape into the next: seed → sprout → leaf → bud → jar.</p>
+    <div class="demo">
+      <div id="sh">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><path class="main" id="shP"/></svg>
+        <div class="name" id="shN">Germ</div>
+      </div>
+      <div class="chips" id="shChips"></div>
+    </div>
+    <p class="hint">Tap a stage, or watch it cycle</p>
+    <div class="meta">
+      <div class="row"><span class="k">Library</span><span><a href="https://github.com/veltman/flubber">flubber</a> v0.4.2 by Noah Veltman (vendored, 53 KB), animating the SVG path.</span></div>
+      <div class="row"><span class="k">License</span><span><a href="https://github.com/veltman/flubber/blob/master/LICENSE">MIT</a></span></div>
+      <div class="row"><span class="k">Perf</span><span class="perf l">Light</span></div>
+    </div>
+  </section>
+
+  <footer>
+    <b>Sources &amp; licenses</b>
+    <table>
+      <tr><td>WebGL-Fluid-Simulation</td><td>MIT · © 2017 Pavel Dobryakov · <a href="https://github.com/PavelDoGreat/WebGL-Fluid-Simulation">repo</a></td></tr>
+      <tr><td>flubber</td><td>MIT · © 2017 Noah Veltman · <a href="https://github.com/veltman/flubber">repo</a></td></tr>
+      <tr><td>Gooey filter technique</td><td>Public technique (Lucas Bebber, CSS-Tricks 2015); all code here is original · <a href="https://css-tricks.com/gooey-effect/">article</a></td></tr>
+    </table>
+  </footer>
+</main>
+
+<script src="vendor/flubber.min.js"></script>
+<script src="vendor/fluid.js"></script>
+<script>
+(()=>{
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches||/[?&]rm=1/.test(location.search);
+if(RM){document.body.classList.add('rmflag');$('#rmNote').classList.add('on')}
+const ST=[
+ {k:'germination',n:'Germ',c:[191,245,220]},
+ {k:'seedling',n:'Seedling',c:[155,229,100]},
+ {k:'veg',n:'Veg',c:[196,240,46]},
+ {k:'flower',n:'Flower',c:[167,123,255]},
+ {k:'harvest',n:'Harvest',c:[255,178,62]}];
+const BG=[10,16,12];
+const rgb=a=>`rgb(${a[0]|0},${a[1]|0},${a[2]|0})`;
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const smooth=t=>t*t*(3-2*t);
+const rand=(a,b)=>a+Math.random()*(b-a);
+const NS='http://www.w3.org/2000/svg';
+const mk=(n,at,p)=>{const e=document.createElementNS(NS,n);for(const k in at)e.setAttribute(k,at[k]);p&&p.appendChild(e);return e};
+const FX=window.FX={};
+const io=new IntersectionObserver(es=>es.forEach(e=>{const a=FX[e.target.id];if(!a)return;e.isIntersecting?a.start&&a.start():a.stop&&a.stop()}),{threshold:.1});
+function reg(id,api){FX[id]=api;io.observe(document.getElementById(id))}
+function setStage(sec,i){sec.dataset.stage=ST[i].k}
+function chipRow(el,onPick,label){
+  el.innerHTML='';const bs=ST.map((s,i)=>{const b=document.createElement('button');b.className='chip';b.textContent=s.n;b.style.setProperty('--c',rgb(s.c));b.setAttribute('aria-pressed','false');b.onclick=()=>onPick(i);el.appendChild(b);return b});
+  return i=>bs.forEach((b,j)=>b.setAttribute('aria-pressed',j===i?'true':'false'));
+}
+
+/* ---------- 1 GOO TRACK ---------- */
+(()=>{
+ const sec=$('#s1'),tr=$('#gt'),head=$('.head',tr),tail=$('.tail',tr),fill=$('.fillw',tr),fillIn=$('.fillin',tr),dots=$$('.dot',tr),lbls=$$('.lbl',tr),out=$('#gtOut');
+ const info=[['Germination','Day — · not counted yet'],['Seedling','Day 1 · the count starts here'],['Veg','Day 18 · counting from seedling'],['Flower','Day 46 · counting from seedling'],['Harvest','Day 91 · counting from seedling']];
+ let W=0,x=0,v=0,tx=0,tl=0,tv=0,idx=-1,run=false,drag=false,raf=0;
+ const px=i=>W*(.1+.2*i);
+ function measure(){W=tr.clientWidth;fill.style.left=(W*.05)+'px';fillIn.style.width=(W*.9)+'px';fillIn.style.left='0'}
+ function draw(){
+  const sq=clamp(Math.abs(v)*.035,0,.5);
+  head.style.transform=`translate(${x-22}px,0) scale(${1+sq},${1-sq*.5})`;
+  tail.style.transform=`translate(${tl-13}px,0)`;
+  fill.style.width=Math.max(0,x-W*.05)+'px';
+  const n=clamp(Math.round((x/W-.1)/.2),0,4);
+  if(n!==idx){idx=n;setStage(sec,n);dots.forEach((d,i)=>d.classList.toggle('on',i<=n));lbls.forEach((l,i)=>l.classList.toggle('on',i===n));
+    out.innerHTML=`${info[n][0]}<small>${info[n][1]}</small>`}
+ }
+ function frame(){
+  v=(v+(tx-x)*.1)*.8;x+=v;tv=(tv+(x-tl)*.045)*.85;tl+=tv;draw();
+  if(!drag&&Math.abs(tx-x)<.3&&Math.abs(v)<.05&&Math.abs(tl-x)<.4&&Math.abs(tv)<.05){x=tx;tl=x;draw();run=false;return}
+  raf=requestAnimationFrame(frame)}
+ function go(i){tx=px(i);if(RM){x=tl=tx;v=0;draw();return}if(!run){run=true;raf=requestAnimationFrame(frame)}}
+ function setX(clientX){const r=tr.getBoundingClientRect();tx=clamp(clientX-r.left,W*.1,W*.9);if(RM){x=tl=tx;draw();return}if(!run){run=true;raf=requestAnimationFrame(frame)}}
+ tr.addEventListener('pointerdown',e=>{if(e.target.classList.contains('lbl'))return;drag=true;tr.setPointerCapture(e.pointerId);setX(e.clientX)});
+ tr.addEventListener('pointermove',e=>{if(drag)setX(e.clientX)});
+ const up=()=>{if(!drag)return;drag=false;go(clamp(Math.round((tx/W-.1)/.2),0,4))};
+ tr.addEventListener('pointerup',up);tr.addEventListener('pointercancel',up);
+ lbls.forEach((l,i)=>l.addEventListener('click',()=>go(i)));
+ measure();addEventListener('resize',()=>{measure();x=tl=tx=px(clamp(idx,0,4));draw()});
+ x=tl=tx=px(0);draw();
+ let started=false;
+ reg('s1',{start(){if(started)return;started=true;if(RM){go(2);return}setTimeout(()=>go(1),500);setTimeout(()=>go(3),2100);setTimeout(()=>go(2),3700)},stop(){},go,get x(){return x}});
+})();
+
+/* ---------- 2 MELT CARD ---------- */
+(()=>{
+ const sec=$('#s2'),card=$('#mc'),svg=$('#mcSvg'),R=$('#mcR'),G=$('#mcD'),base=$('.base',card),st=$('#mcSt');
+ const solid=i=>rgb(mix(BG,ST[i].c,.62));
+ let cur=1,H=200,W=330,drips=[],run=false,raf=0,t0=0,nxt=2;
+ const names=['Germination','Seedling','Veg','Flower','Harvest'],days=['Day —','Day 14','Day 31','Day 58','Day 92'];
+ function build(){W=card.clientWidth;H=card.clientHeight;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);R.setAttribute('width',W+40);G.innerHTML='';drips=[];
+  const n=Math.round(W/28);for(let i=0;i<n;i++){const w=rand(9,17);drips.push({x:(i+.5)/n*W+rand(-6,6),w,len:rand(30,110),d:rand(0,.3),line:mk('line',{'stroke-linecap':'round','stroke-width':w},G),dot:mk('circle',{r:w*.75},G)})}}
+ function setText(i){st.textContent=`${days[i]} · ${names[i]}`}
+ function paint(t){
+  const front=-30+(H+110)*ease(t);R.setAttribute('height',Math.max(0,front+40));
+  drips.forEach(d=>{
+   const g=smooth(clamp((t-d.d)/.5,0,1))*(1-smooth(clamp((t-.7)/.3,0,1)));
+   const y2=front+d.len*g;
+   d.line.setAttribute('x1',d.x);d.line.setAttribute('x2',d.x);d.line.setAttribute('y1',front-25);d.line.setAttribute('y2',y2);
+   d.dot.setAttribute('cx',d.x);d.dot.setAttribute('cy',y2+1);});
+ }
+ function fillColor(c){R.setAttribute('fill',c);G.setAttribute('fill',c);G.setAttribute('stroke',c)}
+ function frame(now){
+  const t=clamp((now-t0)/1900,0,1);paint(t);
+  if(t<1){raf=requestAnimationFrame(frame);return}
+  run=false;cur=nxt;base.style.background=solid(cur);R.setAttribute('height',0);drips.forEach(d=>{d.line.setAttribute('y2',-60);d.line.setAttribute('y1',-70);d.dot.setAttribute('cy',-60)});
+ }
+ function melt(){
+  if(run)return;run=true;nxt=(cur+1)%5;fillColor(solid(nxt));setStage(sec,nxt);setText(nxt);
+  if(RM){cur=nxt;base.style.background=solid(cur);run=false;return}
+  t0=performance.now();raf=requestAnimationFrame(frame);}
+ build();base.style.background=solid(cur);paint(0);fillColor(solid(2));setText(cur);
+ addEventListener('resize',()=>{if(!run){build();paint(0)}});
+ card.addEventListener('click',melt);
+ let first=false;
+ reg('s2',{start(){if(first)return;first=true;if(!RM)setTimeout(melt,700)},stop(){},melt,get t(){return t0},seek(t){fillColor(solid((cur+1)%5));paint(t)}});
+})();
+
+/* ---------- 3 LIQUID BUTTON ---------- */
+(()=>{
+ const sec=$('#s3'),lb=$('#lb'),btn=$('#lbBtn'),sats=$$('.sat',lb);
+ function burst(){
+  if(RM)return;
+  sats.forEach((s,i)=>{
+   const a=(i/sats.length)*Math.PI*2+rand(-.3,.3),dx=Math.cos(a)*rand(120,150),dy=Math.sin(a)*rand(52,92),sc=rand(.6,1.25);
+   s.animate([{transform:'translate(0,0) scale(.5)',opacity:1},{transform:`translate(${dx}px,${dy}px) scale(${sc})`,opacity:1,offset:.42,easing:'cubic-bezier(.4,0,.6,1)'},{transform:'translate(0,0) scale(.4)',opacity:1}],{duration:rand(800,1200),easing:'cubic-bezier(.15,.8,.3,1)'}).onfinish=()=>{s.style.opacity=0};
+  });
+ }
+ function ripple(e){const r=btn.getBoundingClientRect();const s=document.createElement('span');s.className='rip';const sz=Math.max(r.width,r.height)*2.4;s.style.cssText=`left:${e.clientX-r.left}px;top:${e.clientY-r.top}px;width:${sz}px;height:${sz}px;${RM?'animation-duration:.01s':''}`;btn.appendChild(s);setTimeout(()=>s.remove(),800)}
+ btn.addEventListener('pointerdown',e=>{lb.classList.add('down');ripple(e)});
+ const rel=()=>{if(lb.classList.contains('down')){lb.classList.remove('down');burst()}};
+ btn.addEventListener('pointerup',rel);btn.addEventListener('pointercancel',()=>lb.classList.remove('down'));btn.addEventListener('pointerleave',()=>lb.classList.remove('down'));
+ // FAB
+ const fab=$('#fab'),hit=$('#fabHit'),os=$$('.c1,.c2,.c3,.ic,.tip',fab);
+ function toggle(force){const open=force!==undefined?force:!fab.classList.contains('open');fab.classList.toggle('open',open);os.forEach(o=>o.classList.toggle('o',open));hit.setAttribute('aria-expanded',open)}
+ hit.addEventListener('click',()=>toggle());
+ let n=0;
+ reg('s3',{start(){if(n++)return;if(!RM){setTimeout(()=>toggle(true),900)}},stop(){},burst,toggle});
+})();
+
+/* ---------- 4 DRIP HEADER ---------- */
+(()=>{
+ const sec=$('#s4'),el=$('#dh'),svg=$('#dhSvg'),G=$('#dhG'),bar=$('#dhBar'),sub=$('#dhSub');
+ const BAR=78;let W=330,H=230,ds=[],raf=0,run=false,last=0,cur=3;
+ const subs=['Day 0 · Germ','Week 2 · Seedling','Week 5 · Veg','Week 7 · Flower','Week 12 · Harvest'];
+ function build(){W=el.clientWidth;H=el.clientHeight;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);bar.setAttribute('width',W+40);
+  [...G.querySelectorAll('.d')].forEach(n=>n.remove());ds=[];
+  const n=Math.max(5,Math.round(W/44));
+  for(let i=0;i<n;i++){const w=rand(7,11);const d={x:(i+.5)/n*W+rand(-8,8),w,L:rand(44,95),state:'wait',t:rand(0,1.4),len:0,vy:0,y:0,
+    ln:mk('line',{class:'d','stroke-linecap':'round','stroke-width':w},G),c:mk('circle',{class:'d'},G)};ds.push(d);}
+  if(RM)ds.forEach((d,i)=>{d.state='hold';d.len=d.L*(.4+.5*((i*37)%10)/10)});
+  paint();}
+ function paint(){
+  ds.forEach(d=>{let ty=BAR,r=d.w*.5;
+   if(d.state==='grow'||d.state==='hold'||d.state==='snap'){ty=BAR+d.len;r=d.w*(.65+.25*(d.len/d.L));d.ln.setAttribute('visibility','visible');d.ln.setAttribute('x1',d.x);d.ln.setAttribute('x2',d.x);d.ln.setAttribute('y1',BAR-20);d.ln.setAttribute('y2',ty);d.ln.setAttribute('stroke-width',Math.max(2,d.w*(1-.55*d.len/d.L)))}
+   else if(d.state==='fall'){ty=d.y;r=d.w*.7;d.ln.setAttribute('visibility','hidden')}
+   else d.ln.setAttribute('visibility','hidden');
+   if(d.state==='wait'){d.c.setAttribute('visibility','hidden')}else{d.c.setAttribute('visibility','visible');d.c.setAttribute('cx',d.x);d.c.setAttribute('cy',ty);d.c.setAttribute('r',r)}
+  });}
+ function step(dt){
+  ds.forEach(d=>{
+   if(d.state==='wait'){d.t-=dt;if(d.t<=0){d.state='grow';d.len=0}}
+   else if(d.state==='grow'){d.len+=dt*(8+d.len*.55);if(d.len>=d.L){d.state='snap';d.t=0}}
+   else if(d.state==='snap'){d.t+=dt;d.len+=dt*60;if(d.t>.12){d.state='fall';d.y=BAR+d.len;d.vy=40}}
+   else if(d.state==='fall'){d.vy+=900*dt;d.y+=d.vy*dt;if(d.y>H+10){d.state='wait';d.t=rand(.6,2.6)}}
+  });}
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);paint();if(run)raf=requestAnimationFrame(frame)}
+ function start(){if(RM||run)return;run=true;last=performance.now();raf=requestAnimationFrame(frame)}
+ function stop(){run=false;cancelAnimationFrame(raf)}
+ function shake(){cur=(cur+1)%5;setStage(sec,cur);sub.textContent=subs[cur];
+  ds.forEach((d,i)=>{if(d.state==='wait'||d.state==='hold'){d.state='grow';d.len=RM?d.L*.5:d.len}if(!RM)d.L=rand(40,85);if(d.state==='grow')d.len=Math.max(d.len,d.L*.6)});
+  if(RM)ds.forEach(d=>{d.state='hold';d.len=d.L*rand(.4,.9)});paint();}
+ build();addEventListener('resize',build);el.addEventListener('click',shake);
+ reg('s4',{start,stop,shake});
+})();
+
+/* ---------- 5 LAVA LAMP ---------- */
+(()=>{
+ const sec=$('#s5'),box=$('#lava'),cv=$('canvas',box),ctx=cv.getContext('2d');
+ let w=0,h=0,img,run=false,raf=0,t=0,last=0,cs=3;
+ const pal={a:ST[3].c.slice(),b:ST[2].c.slice()},tgt={a:ST[3].c.slice(),b:ST[2].c.slice()};
+ const balls=Array.from({length:9},(_,i)=>({x:rand(.2,.8),y:rand(.1,.9),r:rand(.1,.19),vx:rand(-.03,.03),ph:rand(0,6.28),sp:rand(.15,.4)}));
+ const ptr={on:false,x:.5,y:.5,r:.2};
+ const pick=chipRow($('#lavaChips'),i=>{cs=i;tgt.a=ST[i].c.slice();tgt.b=ST[(i+1)%5].c.slice();setStage(sec,i);pick(i);if(!run)render()});
+ pick(3);
+ function size(){const r=box.getBoundingClientRect();const sc=Math.min(1,150/Math.max(r.width,r.height)*1.3);w=Math.max(40,Math.round(r.width/3));h=Math.max(40,Math.round(r.height/3));cv.width=w;cv.height=h;img=ctx.createImageData(w,h)}
+ function update(dt){t+=dt;
+  balls.forEach(b=>{b.y=.5+.52*Math.sin(t*b.sp+b.ph);b.x+=b.vx*dt+Math.sin(t*.3+b.ph)*.0015;if(b.x<.12||b.x>.88)b.vx*=-1;b.x=clamp(b.x,.05,.95)});
+  ['a','b'].forEach(k=>{for(let i=0;i<3;i++)pal[k][i]+=(tgt[k][i]-pal[k][i])*Math.min(1,dt*3)})}
+ function render(){
+  const d=img.data,asp=w/h;const bs=balls.map(b=>({x:b.x*asp,y:b.y,r2:b.r*b.r}));
+  if(ptr.on)bs.push({x:ptr.x*asp,y:ptr.y,r2:ptr.r*ptr.r});
+  let p=0;
+  for(let j=0;j<h;j++){const y=j/h;
+   const bgR=BG[0]*.6+(1-y)*0,mixk=y;
+   for(let i=0;i<w;i++){const x=(i/w)*asp;let f=0;
+    for(let k=0;k<bs.length;k++){const dx=x-bs[k].x,dy=y-bs[k].y;f+=bs[k].r2/(dx*dx+dy*dy+1e-4)}
+    const r=pal.a[0]+(pal.b[0]-pal.a[0])*mixk,g=pal.a[1]+(pal.b[1]-pal.a[1])*mixk,b=pal.a[2]+(pal.b[2]-pal.a[2])*mixk;
+    const body=smooth(clamp((f-.9)/.07)),glow=smooth(clamp((f-.25)/.6))*.32,core=smooth(clamp((f-1)/2.2));
+    const lum=.62+.38*core;
+    let R=BG[0]*.5,Gc=BG[1]*.5,B=BG[2]*.5;
+    R+=r*glow*.55;Gc+=g*glow*.55;B+=b*glow*.55;
+    R=lerp(R,r*lum+14*core,body);Gc=lerp(Gc,g*lum+14*core,body);B=lerp(B,b*lum+14*core,body);
+    d[p++]=R;d[p++]=Gc;d[p++]=B;d[p++]=255}}
+  ctx.putImageData(img,0,0)}
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);render();if(run)raf=requestAnimationFrame(frame)}
+ function start(){if(run)return;if(RM){render();return}run=true;last=performance.now();raf=requestAnimationFrame(frame)}
+ function stop(){run=false;cancelAnimationFrame(raf)}
+ function pt(e){const r=box.getBoundingClientRect();ptr.x=(e.clientX-r.left)/r.width;ptr.y=(e.clientY-r.top)/r.height}
+ box.addEventListener('pointerdown',e=>{ptr.on=true;pt(e);box.setPointerCapture(e.pointerId);if(!run)render()});
+ box.addEventListener('pointermove',e=>{if(ptr.on){pt(e);if(!run)render()}});
+ const up=()=>{ptr.on=false;if(!run)render()};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+ size();addEventListener('resize',()=>{size();render()});update(0);render();
+ reg('s5',{start,stop,render,get ptr(){return ptr}});
+})();
+
+/* ---------- 6 WAVE FILL ---------- */
+(()=>{
+ const sec=$('#s6'),svg=$('#wvSvg'),back=$('#wvBack'),front=$('#wvFront'),bub=$('#wvBub'),dayEl=$('#wvDay'),stEl=$('#wvStage'),box=$('#wv');
+ const TOTAL=84,names=['Germination','Seedling','Veg','Flower','Harvest'];
+ let p=.25,tp=.25,slosh=RM?0:5,ph=0,tilt=0,tiltT=0,run=false,raf=0,last=0,drag=false,idx=-1;
+ const bubs=Array.from({length:7},()=>({x:rand(40,200),y:rand(120,240),r:rand(2,5),s:rand(14,34)}));
+ bubs.forEach(b=>b.el=mk('circle',{fill:'rgba(255,255,255,.35)'},bub));
+ const colAt=p=>{const s=p*5,i=Math.min(4,Math.floor(s)),f=s-i;if(i<4&&f>.88)return mix(ST[i].c,ST[i+1].c,(f-.88)/.12);return ST[i].c};
+ function wave(path,amp,k,phase,y0,tl){let d=`M0 ${y0}`;for(let x=0;x<=240;x+=8)d+=`L${x} ${(y0+amp*Math.sin(x*k+phase)+tl*(x-120)).toFixed(1)}`;path.setAttribute('d',d+'L240 250L0 250Z')}
+ function render(){
+  const y0=222-p*204;wave(back,slosh*.8+2,.045,-ph*.8+1.3,y0-2,tilt);wave(front,slosh+2.5,.035,ph,y0,tilt);
+  const c=colAt(p);front.setAttribute('fill',rgb(c));back.setAttribute('fill',rgb(mix(c,[255,255,255],.25)));
+  const n=clamp(Math.floor(p*4.999),0,4);
+  if(n!==idx){idx=n;setStage(sec,n)}
+  const day=Math.round(p*TOTAL);dayEl.textContent=p<.02?'Day —':`Day ${day}`;stEl.textContent=p<.02?'Germination · not counted':`${names[n]} · from sprout`;
+  bubs.forEach(b=>{b.el.setAttribute('cx',b.x);b.el.setAttribute('cy',b.y);b.el.setAttribute('r',b.r)})}
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;ph+=dt*3;
+  const dp=tp-p;p+=dp*Math.min(1,dt*6);slosh=Math.max(slosh*Math.pow(.35,dt),RM?0:3.2);slosh+=Math.abs(dp)*dt*220;slosh=Math.min(slosh,16);
+  tilt+=(tiltT-tilt)*Math.min(1,dt*8);
+  const y0=222-p*204;bubs.forEach(b=>{b.y-=b.s*dt;if(b.y<y0+4){b.y=rand(236,260);b.x=rand(40,200)}});
+  render();if(run)raf=requestAnimationFrame(frame)}
+ function start(){if(run)return;if(RM){render();return}run=true;last=performance.now();raf=requestAnimationFrame(frame)}
+ function stop(){run=false;cancelAnimationFrame(raf)}
+ function setP(e){const r=svg.getBoundingClientRect();tp=clamp((r.bottom-e.clientY-r.height*.075)/(r.height*.85));if(RM){p=tp;render()}}
+ svg.addEventListener('pointerdown',e=>{drag=true;svg.setPointerCapture(e.pointerId);setP(e)});
+ svg.addEventListener('pointermove',e=>{if(drag)setP(e)});
+ const up=()=>drag=false;svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+ $('#wvSlosh').onclick=()=>{slosh=RM?3:15;if(RM){p=tp;render()}};
+ $('#wvTilt').onclick=async e=>{
+  try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){e.target.textContent='Tilt blocked';return}}
+   addEventListener('deviceorientation',ev=>{tiltT=clamp((ev.gamma||0)/45,-1,1)*.5;if(RM){tilt=tiltT;render()}});e.target.textContent='Tilt on: rock your phone'}
+  catch(_){e.target.textContent='Tilt unavailable'}};
+ render();
+ reg('s6',{start,stop,set(v){tp=v;if(!run){p=v;render()}},render});
+})();
+
+/* ---------- 7 TOUCH FLUID ---------- */
+(()=>{
+ const sec=$('#s7'),box=$('#fl'),cv=$('canvas',box);let sim=null,failed=false,vis=false,mode=-1;
+ const palAll=ST.map(s=>s.c);
+ const pick=chipRow($('#flChips'),i=>{mode=i;pick(i);setStage(sec,i);sim&&sim.setPalette([ST[i].c]);sim&&sim.burst(6)});
+ const allBtn=document.createElement('button');allBtn.className='chip';allBtn.textContent='All';allBtn.onclick=()=>{mode=-1;pick(-1);sim&&sim.setPalette(palAll);sim&&sim.burst(6)};$('#flChips').prepend(allBtn);
+ const pick0=pick;
+ function init(){
+  if(sim||failed)return;
+  try{sim=startFluid(cv,{palette:palAll,noIntro:RM,config:{SIM_RESOLUTION:96,DYE_RESOLUTION:512,CAPTURE_RESOLUTION:256,SUNRAYS:false,BLOOM_ITERATIONS:5,BLOOM_INTENSITY:.6,BLOOM_RESOLUTION:128,DENSITY_DISSIPATION:1.4,VELOCITY_DISSIPATION:.25,CURL:28,SPLAT_RADIUS:.22,BACK_COLOR:{r:6,g:10,b:7}}});
+   if(!sim.ok)throw 0}catch(e){failed=true;sim=null;$('#noGL').style.display='grid';return}
+ }
+ reg('s7',{start(){vis=true;init();sim&&sim.start()},stop(){vis=false;sim&&sim.stop()},burst:n=>sim&&sim.burst(n),get ok(){return !!sim}});
+})();
+
+/* ---------- 8 SHAPE-SHIFTER ---------- */
+(()=>{
+ const sec=$('#s8'),P=$('#shP'),N=$('#shN');
+ function fan(){const cx=50,cy=70,ang=[0,-30,30,-58,58,-84,84].map(a=>-90+a*1),len=[60,54,54,44,44,30,30],pts=[];
+  for(let i=0;i<360;i++){const th=-180+i*.5*1;const a=(i/360)*360-180;let r=8;
+   ang.forEach((aa,k)=>{let dd=((a-aa+540)%360)-180;const c=Math.cos(clamp(Math.abs(dd)/15,0,1)*Math.PI/2);if(c>0){r=Math.max(r,10+(len[k]-10)*Math.pow(c,.9))}});
+   pts.push([cx+r*Math.cos(a*Math.PI/180),cy+r*Math.sin(a*Math.PI/180)])}
+  return pts}
+ const shapes=[
+  'M50 10C74 30 80 58 64 80C58 89 42 89 36 80C20 58 26 30 50 10Z',
+  'M47 92L47 60C32 62 12 52 10 28C34 26 47 38 48 54C50 36 64 22 90 24C90 48 72 62 53 60L53 92Z',
+  fan(),
+  'M50 6C58 12 60 22 66 26C74 30 72 40 76 46C82 52 76 64 70 68C68 78 58 90 50 94C42 90 32 78 30 68C24 64 18 52 24 46C28 40 26 30 34 26C40 22 42 14 50 6Z',
+  'M30 12H70V26C78 28 80 32 80 38V82C80 88 76 92 70 92H30C24 92 20 88 20 82V38C20 32 22 28 30 26Z'];
+ const names=['Germ','Seedling','Veg','Flower','Harvest'];
+ const cache={};const itp=(a,b)=>cache[a+'_'+b]||(cache[a+'_'+b]=flubber.interpolate(shapes[a],shapes[b],{maxSegmentLength:3}));
+ let cur=0,anim=0,auto=0,t0=0,from=0,to=0,fn=null;
+ const toPath=s=>typeof s==='string'?s:'M'+s.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')+'Z';
+ P.setAttribute('d',toPath(shapes[0]));
+ const pick=chipRow($('#shChips'),i=>go(i),true);pick(0);
+ function go(i){
+  if(i===cur&&!anim)return;cancelAnimationFrame(anim);
+  const startFrom=cur;setStage(sec,i);N.textContent=names[i];pick(i);
+  if(RM){cur=i;anim=0;P.setAttribute('d',toPath(shapes[i]));return}
+  fn=itp(startFrom,i);from=startFrom;to=i;t0=performance.now();cur=i;
+  const f=now=>{const t=clamp((now-t0)/1000,0,1);P.setAttribute('d',fn(ease(t)));if(t<1)anim=requestAnimationFrame(f);else anim=0};anim=requestAnimationFrame(f)}
+ function start(){if(RM||auto)return;auto=setInterval(()=>go((cur+1)%5),2600)}
+ function stop(){clearInterval(auto);auto=0}
+ reg('s8',{start,stop,go,get cur(){return cur}});
+})();
+})();
+</script>
+</body>
+</html>
